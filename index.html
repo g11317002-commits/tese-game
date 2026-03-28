@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 國際美食交流營</title>
+  <style>
+    /* ========== 現代化 CSS 樣式 ========== */
+    body {
+      font-family: 'Nunito', '微軟正黑體', sans-serif;
+      background-color: #F0F4F8; /* 柔和的背景色 */
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    /* 遊戲主容器 */
+    #gameContainer {
+      background: white;
+      width: 90%;
+      max-width: 500px;
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      text-align: center;
+      display: none; /* 一開始先隱藏，等填完表單才顯示 */
+    }
+
+    h1, h2 { color: #2C3E50; }
+    h2 { border-bottom: 3px solid #FF9800; padding-bottom: 10px; display: inline-block; }
+
+    /* 小艾的對話框設計 */
+    .ebuddy-dialogue {
+      background: #E1F5FE;
+      padding: 15px 20px;
+      border-radius: 15px;
+      border-left: 6px solid #03A9F4;
+      margin-bottom: 25px;
+      font-weight: bold;
+      color: #01579B;
+      text-align: left;
+      line-height: 1.5;
+    }
+
+    /* 按鈕樣式 */
+    button {
+      background-color: #FF9800;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      margin: 8px 0;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s ease;
+      width: 100%;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    button:hover { background-color: #F57C00; transform: translateY(-2px); }
+
+    /* ========== 功能 A：資料收集表單 ========== */
+    .form-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.6); /* 半透明黑底 */
+      backdrop-filter: blur(5px);
+      display: flex; justify-content: center; align-items: center;
+      z-index: 1000;
+    }
+    .form-card {
+      background: white;
+      padding: 40px 30px;
+      border-radius: 20px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+      width: 85%;
+      max-width: 350px;
+      text-align: center;
+    }
+    .form-card input {
+      width: 90%; padding: 12px; margin: 10px 0 20px 0;
+      border: 2px solid #E0E0E0; border-radius: 10px; font-size: 16px;
+    }
+    .form-card input:focus { border-color: #FF9800; outline: none; }
+    .hidden { display: none !important; }
+
+    /* ========== 功能 C：狀態訊息顯示 (Toast) ========== */
+    .toast {
+      position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+      padding: 12px 25px; border-radius: 30px; color: white;
+      font-weight: bold; font-size: 14px; opacity: 0;
+      transition: opacity 0.4s ease, top 0.4s ease;
+      z-index: 2000; pointer-events: none;
+    }
+    .toast.show { opacity: 1; top: 40px; }
+    .toast.success { background-color: #4CAF50; box-shadow: 0 4px 10px rgba(76, 175, 80, 0.3); }
+    .toast.error { background-color: #F44336; box-shadow: 0 4px 10px rgba(244, 67, 54, 0.3); }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast"></div>
+
+  <div class="form-overlay" id="formOverlay">
+    <div class="form-card">
+      <h2>🌍 國際美食交流營</h2>
+      <p style="color: #666; font-size: 14px; margin-bottom: 20px;">請先建立你的「台灣文化小大使」身分資料！</p>
+      <form id="playerForm">
+        <div style="text-align: left; padding-left: 5%;">
+          <label for="playerName" style="font-weight: bold; color: #333;">大使姓名</label><br>
+          <input type="text" id="playerName" placeholder="請輸入姓名 (Name)" required>
+        </div>
+        <div style="text-align: left; padding-left: 5%;">
+          <label for="playerEmail" style="font-weight: bold; color: #333;">聯絡信箱 (Email)</label><br>
+          <input type="email" id="playerEmail" placeholder="請輸入 Email" required>
+        </div>
+        <button type="submit">開始闖關 START</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="gameContainer">
+    <h2 id="level-title">關卡標題</h2>
+    <div class="ebuddy-dialogue" id="ebuddy-msg">🦉 小艾的提示</div>
+    
+    <p id="question-text" style="font-size: 18px; font-weight: bold; margin: 20px 0;"></p>
+    
+    <div id="options-container">
+      </div>
+  </div>
+
+  <div id="winScreen" class="hidden" style="background: white; width: 90%; max-width: 500px; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); text-align: center;">
+    <h2>🎉 恭喜通關！</h2>
+    <div class="ebuddy-dialogue">
+      🦉 小艾：Excellent! 你完成了所有任務，是超棒的台灣文化小大使！Happy Moon Festival! 🌕
+    </div>
+    <p style="color: green; font-weight: bold;">你的闖關紀錄已經成功儲存！</p>
+    <button onclick="location.reload()">再玩一次 (Restart)</button>
+  </div>
+
+
+  <script>
+    // ========== 核心變數 ==========
+    let playerName = '';
+    let playerEmail = '';
+    let currentLevel = 0;
+
+    // ========== 遊戲 5 大關卡資料 (來自你的企劃書) ==========
+    const levels = [
+      {
+        title: "📍 第一關：報到處的相遇",
+        buddy: "🦉 小艾：哈囉！我們現在在報到處，前面那位外國朋友好像迷路了，聽聽看他來自哪裡吧！(Don't worry, I've got your back!)",
+        question: "NPC: 'Hello! I'm from the UK.' (請問他來自哪個國家？)",
+        options: ["🇹🇼 Taiwan (台灣)", "🇬🇧 The UK (英國)", "🇺🇸 The USA (美國)"],
+        answer: "🇬🇧 The UK (英國)"
+      },
+      {
+        title: "📍 第二關：尋找破冰夥伴",
+        buddy: "🦉 小艾：我們來找興趣相同的夥伴吧！你喜歡做什麼休閒活動？",
+        question: "NPC: 'What do you like to do in your free time?'",
+        options: ["I like to ride a bike. 🚲", "I like to sleep. 💤", "I eat an apple. 🍎"],
+        answer: "I like to ride a bike. 🚲"
+      },
+      {
+        title: "📍 第三關：超市大挑戰",
+        buddy: "🦉 小艾：要去買晚上的營隊點心囉！注意看價格標籤！如果你不會算，我可以借你虛擬計算機！",
+        question: "超市店員: 'How much is the hot dog?' (標籤寫著 $55)",
+        options: ["It is fifty dollars.", "It is fifty-five dollars.", "It is fifteen dollars."],
+        answer: "It is fifty-five dollars."
+      },
+      {
+        title: "📍 第四關：美食街的午餐",
+        buddy: "🦉 小艾：肚子餓了，我們去餐廳點餐！記得要有禮貌喔，可以加上 please！",
+        question: "服務生: 'What would you like for lunch?'",
+        options: ["Give me soup!", "I would like some soup, please.", "I am a soup."],
+        answer: "I would like some soup, please."
+      },
+      {
+        title: "📍 第五關：中秋文化派對",
+        buddy: "🦉 小艾：晚會開始！把台灣的特產送給外國朋友吧！別緊張，跟著我唸：Happy Moon Festival!",
+        question: "NPC: 'Wow! What is this?' (外觀黃黃圓圓的)",
+        options: ["It is a mooncake. Happy Moon Festival!", "It is a suncake.", "Happy New Year!"],
+        answer: "It is a mooncake. Happy Moon Festival!"
+      }
+    ];
+
+    // ========== 功能 C：狀態訊息顯示 ==========
+    function showToast(message, type) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = 'toast ' + type + ' show';
+      setTimeout(() => { toast.classList.remove('show'); }, 3000);
+    }
+
+    // ========== 功能 B：傳送資料到後端的最關鍵函數 ==========
+    async function sendLog(logData) {
+      try {
+        const payload = {
+          name: playerName,
+          email: playerEmail,
+          // 如果傳進來的是物件(例如 {event: 'game_start'})，就轉成文字格式存進試算表
+          log: typeof logData === 'object' ? JSON.stringify(logData) : logData
+        };
+        
+        // 【重要】這裡只寫 '/api/log'，絕對沒有 GAS 網址！
+        const response = await fetch('/api/log', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        
+        const result = await response.json();
+        if (result.status === 'success') {
+          showToast('記錄已儲存 💾', 'success');
+          return true;
+        } else {
+          showToast('儲存失敗 ❌', 'error');
+          return false;
+        }
+      } catch (error) {
+        console.error('sendLog error:', error);
+        showToast('網路連線失敗 ❌', 'error');
+        return false;
+      }
+    }
+
+    // ========== 功能 A：處理登入表單 ==========
+    document.getElementById('playerForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      playerName = document.getElementById('playerName').value.trim();
+      playerEmail = document.getElementById('playerEmail').value.trim();
+      if (!playerName || !playerEmail) return;
+      
+      // 隱藏表單，顯示遊戲
+      document.getElementById('formOverlay').classList.add('hidden');
+      document.getElementById('gameContainer').style.display = 'block';
+      
+      // 功能 D：遊戲開始時記錄！
+      await sendLog({ event: 'game_start', player: playerName });
+      
+      loadLevel(); // 載入第一關
+    });
+
+    // ========== 遊戲核心邏輯 ==========
+    function loadLevel() {
+      let levelData = levels[currentLevel];
+      document.getElementById("level-title").innerText = levelData.title;
+      document.getElementById("ebuddy-msg").innerText = levelData.buddy;
+      document.getElementById("question-text").innerText = levelData.question;
+      
+      let optionsHtml = "";
+      levelData.options.forEach(opt => {
+        // 點擊按鈕時觸發 checkAnswer
+        optionsHtml += `<button onclick="checkAnswer('${opt}')">${opt}</button>`;
+      });
+      document.getElementById("options-container").innerHTML = optionsHtml;
+    }
+
+    async function checkAnswer(selectedOption) {
+      let levelData = levels[currentLevel];
+      
+      if (selectedOption === levelData.answer) {
+        // 功能 D：答對時紀錄！
+        sendLog({ event: 'level_passed', level: currentLevel + 1, answer: selectedOption });
+        
+        currentLevel++;
+        if (currentLevel < levels.length) {
+          loadLevel(); // 進入下一關
+        } else {
+          // 全部通關
+          document.getElementById('gameContainer').style.display = 'none';
+          document.getElementById('winScreen').classList.remove('hidden');
+          // 功能 D：遊戲結束時紀錄！
+          sendLog({ event: 'game_end', result: 'win', totalLevels: 5 });
+        }
+      } else {
+        // 答錯時
+        showToast("🦉 提示：Oops! 不太對喔，再試一次！", "error");
+        sendLog({ event: 'wrong_answer', level: currentLevel + 1, mistake: selectedOption });
+      }
+    }
+  </script>
+
+</body>
+</html>
